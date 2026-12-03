@@ -365,7 +365,27 @@ dialog h4{margin:16px 0 8px;font-size:13.5px;color:var(--ink)}
 .mode-dj .brand::after{content:" · Doji";color:var(--gold);font-weight:600}
 .mode-t5p #djOpen,.mode-wh #djOpen{display:none!important}
 #djBtn.on{color:#0b1220;background:var(--gold)}
-#sesBtn.on{color:#0b1220;background:#9db8ff}.mode-wh .ses-seg{display:none!important}
+#sesBtn.on{color:#0b1220;background:#9db8ff}
+.orb-view{position:fixed;inset:0;z-index:60;background:var(--night);overflow:auto;-webkit-overflow-scrolling:touch}
+.orb-in{max-width:1200px;margin:0 auto;padding:14px 16px 40px}
+.orb-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}.orb-hd h2{margin:0;font-size:20px}
+.orb-sub{color:var(--ink2);font-size:13px;margin:6px 0 12px}
+.orb-ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-items:end;background:var(--deck);border:1px solid var(--rule);border-radius:var(--r-lg);padding:12px}
+.orb-ctl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink2)}
+.orb-ctl input,.orb-ctl select{background:var(--night);color:var(--ink);border:1px solid var(--rule2);border-radius:var(--r-sm);padding:7px 8px;font:inherit;min-width:0}
+.orb-btns{display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1}
+.orb-prog{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:12.5px;color:var(--ink2)}.orb-bar{flex:1;height:8px;background:var(--deck2);border-radius:99px;overflow:hidden}.orb-bar span{display:block;height:100%;width:0;background:var(--info);transition:width .2s}
+.orb-prog[hidden],.orb-res[hidden]{display:none!important}
+.orb-msg{font-size:13px;margin:10px 0 0;min-height:1em}
+.orb-res h3{font-size:14px;margin:18px 0 8px}
+.orb-tbl{overflow-x:auto;border:1px solid var(--rule);border-radius:var(--r-md);margin-top:12px}.orb-tbl table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
+.orb-tbl th,.orb-tbl td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right}.orb-tbl th:first-child,.orb-tbl td:first-child{text-align:left}.orb-tbl th{color:var(--ink3);font-weight:600;background:var(--deck);position:sticky;top:0}
+#orbRows tr{cursor:pointer}#orbRows tr.sel{background:var(--info-bg)}#orbRows tr:hover{background:var(--deck2)}
+.orb-trades{max-height:50vh;overflow:auto}
+#orbCurve{width:100%;background:var(--deck);border:1px solid var(--rule);border-radius:var(--r-md)}
+.orb-trhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}.orb-trhd h3{margin:0}.orb-trhd .seg button.on{background:var(--info);color:#06111f}
+.orb-foot{margin-top:18px;font-size:12px}
+body.orb-open{overflow:hidden}.mode-wh .ses-seg{display:none!important}
 .mode-wh .gex-seg{display:none!important}#gexBtn.on{color:#0b1220;background:var(--buy)}
 .gex-dlg{max-width:620px}.gex-dlg .gx-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gex-dlg .gx-row label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2)}
 .gex-dlg input{background:var(--night);color:var(--ink);border:1px solid var(--rule2);border-radius:var(--r-sm);padding:7px 8px;font:inherit;min-width:0}
@@ -480,6 +500,7 @@ dialog h4{margin:16px 0 8px;font-size:13.5px;color:var(--ink)}
     <span class="seg gex-seg"><button id="gexBtn" title="Niveles de opciones (Put Wall, Call Wall, Gamma Flip): anótelos cada día, se dibujan en el gráfico y la app mide cómo reacciona el precio">Opciones</button></span>
     <span class="seg wh-seg"><button id="whBtn" aria-pressed="false" title="Ballenas: marca en el gráfico las órdenes grandes (compra abajo en verde, venta arriba en rojo) y la prima de Coinbase en la franja inferior">Ballenas</button></span>
     <span class="seg t5p-seg" id="t5pBtns" role="group" aria-label="Estrategias T5P y T2P"><button data-t5p="T5P" title="T5P: dibuja los 5 pasos en el gráfico (1H 2 días + Fibonacci, acumulación 15m, impulso, retroceso, Fibonacci y entrada)">T5P</button><button data-t5p="T2P" title="T2P: impulso + retroceso Fibonacci + vela de entrada">T2P</button></span>
+    <span class="seg orb-seg"><button id="orbBtn" title="Backtest ORB NY: prueba las estrategias de apertura de Nueva York con velas de 1m de Bybit, en el navegador">Backtest ORB</button></span>
     <button id="indBtn" class="btn-ind" title="Activar, ocultar y ajustar indicadores">Indicadores <span id="indCount" class="badge">0</span></button>
   </nav>
 </header>
@@ -661,6 +682,32 @@ dialog h4{margin:16px 0 8px;font-size:13.5px;color:var(--ink)}
 </dialog>
 <dialog id="tdlg" class="tdlg"></dialog>
 <dialog id="gexDlg" class="tdlg gex-dlg"></dialog>
+<section id="orbView" class="orb-view" hidden aria-labelledby="orbTitle">
+  <div class="orb-in">
+    <header class="orb-hd"><h2 id="orbTitle">Backtest ORB NY</h2><button id="orbClose" aria-label="Cerrar el backtest">Cerrar</button></header>
+    <p class="orb-sub">Velas de 1m de Bybit (perpetuo lineal), descargadas en este navegador y guardadas para no volver a bajarlas. Hora de Nueva York con cambio de horario, lunes a viernes. Una operación por día, sin entradas después de las 12:00, cierre forzado a las 16:00; si una vela toca stop y objetivo cuenta como pérdida. Solo prueba histórica: no envía órdenes.</p>
+    <div class="orb-ctl">
+      <label>Símbolo<input id="orbSym" list="orbSyms" value="BTCUSDT" autocapitalize="characters" spellcheck="false"></label>
+      <datalist id="orbSyms"><option value="BTCUSDT"><option value="ETHUSDT"><option value="SOLUSDT"><option value="XAUTUSDT"><option value="CLUSDT"><option value="XAUUSDT"><option value="XAGUSDT"></datalist>
+      <label>Días<input id="orbDays" type="number" min="5" max="365" step="1" value="90" inputmode="numeric"></label>
+      <label>Hasta<input id="orbTo" type="date"></label>
+      <label>Comisión ida+vuelta (%)<input id="orbCost" type="number" min="0" max="1" step="0.01" value="0.11" inputmode="decimal"></label>
+      <label>Variante<select id="orbVar"></select></label>
+      <label>Objetivo A (R)<input id="orbRrA" type="number" min="0.5" max="10" step="0.5" value="3" inputmode="decimal"></label>
+      <div class="orb-btns"><button id="orbRun" class="primary">Probar</button><button id="orbAll">Probar todas</button><button id="orbStop" hidden>Detener</button></div>
+    </div>
+    <div class="orb-prog" id="orbProg" hidden><div class="orb-bar"><span id="orbBar"></span></div><span id="orbProgTxt"></span></div>
+    <p id="orbMsg" class="orb-msg" role="status"></p>
+    <div class="orb-res" id="orbRes" hidden>
+      <div class="orb-tbl"><table><thead><tr><th>Variante</th><th>Op.</th><th>Acierto</th><th>R medio</th><th>R total</th><th>Factor de beneficio</th><th>Drawdown máx.</th><th>Racha de pérdidas</th><th>R sin costos</th><th>Largos</th><th>Cortos</th></tr></thead><tbody id="orbRows"></tbody></table></div>
+      <h3 id="orbCurveT">Curva de capital (R acumulado)</h3>
+      <canvas id="orbCurve" height="220"></canvas>
+      <div class="orb-trhd"><h3>Operaciones</h3><span class="seg" role="group" aria-label="Filtrar operaciones"><button data-orbf="all" class="on">Todas</button><button data-orbf="LONG">Largos</button><button data-orbf="SHORT">Cortos</button></span><button id="orbCsv">Exportar CSV</button></div>
+      <div class="orb-tbl orb-trades"><table><thead><tr><th>Fecha</th><th>Hora NY</th><th>Dirección</th><th>Entrada</th><th>Stop</th><th>Objetivo</th><th>Salida</th><th>Motivo</th><th>R</th></tr></thead><tbody id="orbTrades"></tbody></table></div>
+    </div>
+    <p class="orb-foot"><button id="orbClear" class="mini">Borrar velas guardadas</button> <span id="orbCache" class="faint"></span></p>
+  </div>
+</section>
 <div id="toasts" aria-live="polite"></div>
 
 <script src="https://unpkg.com/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
@@ -2420,6 +2467,93 @@ const SSP = (() => {
     return out;
   }
 
+  // ------------------------------------------------------------ Backtest ORB NY (apertura de Nueva York) — estrategias A y B
+  /* Entrada: velas de 1m {t, o, h, l, c, n} (t = apertura en ms, ordenadas). Todo en hora de Nueva York con cambio de horario; solo lunes a viernes.
+     Reglas comunes: 1 operación por día, sin entradas que cierren después de las 12:00, cierre forzado a las 16:00 (cierre de la vela de 15:59),
+     si una misma vela toca stop y objetivo cuenta como pérdida, resultado en R neto = R bruto − costo × entrada / riesgo. */
+  const ORB_DEF = { costPct: 0.11, rrA: 3, rrB: 3, stopB: "opuesto", entryCut: 12 * 60, forceClose: 16 * 60 };
+  function orbDays(B) {
+    const days = []; let cur = null;
+    for (let i = 0; i < B.n; i++) {
+      const ck = nyClock(B.t[i]); if (ck.wd === 0 || ck.wd === 6) continue;
+      if (!cur || cur.day !== ck.day) { cur = { day: ck.day, i: [], m: [] }; days.push(cur); }
+      cur.i.push(i); cur.m.push(ck.min);
+    }
+    return days;
+  }
+  function orbManage(B, D, k0, s, entry, stop, tp, o) {   // gestiona desde la vela k0 (índice dentro del día) con velas de 1m
+    let last = null;
+    for (let k = k0; k < D.i.length; k++) {
+      if (D.m[k] >= o.forceClose) break;
+      const i = D.i[k]; last = i;
+      if (s === 1 ? B.l[i] <= stop : B.h[i] >= stop) return { exit: stop, why: "stop", t: B.t[i] + 60e3 };
+      if (s === 1 ? B.h[i] >= tp : B.l[i] <= tp) return { exit: tp, why: "objetivo", t: B.t[i] + 60e3 };
+    }
+    return last === null ? { exit: entry, why: "sin velas", t: null } : { exit: B.c[last], why: "cierre 16:00", t: B.t[last] + 60e3 };
+  }
+  function orbTrade(B, D, k0, s, entry, stop, rr, o, tEntry, extra) {
+    const risk = s * (entry - stop); if (!(risk > 0)) return null;
+    const tp = entry + s * rr * risk, x = orbManage(B, D, k0, s, entry, stop, tp, o), gross = s * (x.exit - entry) / risk;
+    return Object.assign({ day: D.day, t: tEntry, dir: s === 1 ? "LONG" : "SHORT", entry, stop, tp, exit: x.exit, exitT: x.t, why: x.why, Rg: gross, R: gross - (o.costPct / 100) * entry / risk }, extra || {});
+  }
+  // A: rango 9:30–9:34 (1m) → FVG cuya vela del medio cruza el nivel → regreso a la zona → envolvente a favor → stop en c1, objetivo rrA
+  function orbA(B, days, opts) {
+    const o = Object.assign({}, ORB_DEF, opts), out = [], c1From = o.c1From ?? 9 * 60 + 35;
+    for (const D of days) {
+      let hi = -Infinity, lo = Infinity, cnt = 0; for (let k = 0; k < D.i.length; k++) if (D.m[k] >= 570 && D.m[k] < 575) { const i = D.i[k]; hi = Math.max(hi, B.h[i]); lo = Math.min(lo, B.l[i]); cnt++; }
+      if (!cnt) continue;
+      let set = null;
+      for (let k = 0; k < D.i.length; k++) {
+        const m = D.m[k]; if (m < 575) continue; if (m + 1 > o.entryCut) break;
+        const i = D.i[k];
+        if (set) {                                  // setup pendiente: stop antes de entrar → se anula; si no, regreso a la zona y envolvente
+          const s = set.s;
+          if (s === 1 ? B.l[i] <= set.stop : B.h[i] >= set.stop) set = null;
+          else {
+            if (!set.retr && (s === 1 ? B.l[i] <= set.zone : B.h[i] >= set.zone)) set.retr = true;
+            const p = i - 1, eng = k > 0 && D.i[k - 1] === p && (s === 1 ? B.c[p] < B.o[p] && B.c[i] > B.o[i] && B.c[i] >= B.o[p] && B.o[i] <= B.c[p] : B.c[p] > B.o[p] && B.c[i] < B.o[i] && B.c[i] <= B.o[p] && B.o[i] >= B.c[p]);
+            if (set.retr && eng) { const tr = orbTrade(B, D, k + 1, s, B.c[i], set.stop, o.rrA, o, B.t[i] + 60e3, { fvgT: set.t }); if (tr) { out.push(tr); break; } set = null; }
+          }
+        }
+        if (k >= 2 && D.i[k - 2] === i - 2 && D.i[k - 1] === i - 1 && D.m[k - 2] >= c1From) {   // FVG nuevo con c3 = esta vela (reemplaza al pendiente)
+          const a = i - 2, b = i - 1;
+          if (B.o[b] <= hi && B.c[b] > hi && B.l[i] > B.h[a]) set = { s: 1, stop: B.l[a], zone: B.l[i], retr: false, t: B.t[i] };
+          else if (B.o[b] >= lo && B.c[b] < lo && B.h[i] < B.l[a]) set = { s: -1, stop: B.h[a], zone: B.h[i], retr: false, t: B.t[i] };
+        }
+      }
+    }
+    return out;
+  }
+  // B: rango de las velas de 5m de 9:15, 9:20 y 9:25 → primera vela de 5m desde las 9:30 que cierra afuera → entrada a ese cierre
+  function orbB(B, days, opts) {
+    const o = Object.assign({}, ORB_DEF, opts), out = [];
+    for (const D of days) {
+      let hi = -Infinity, lo = Infinity, cnt = 0; for (let k = 0; k < D.i.length; k++) if (D.m[k] >= 555 && D.m[k] < 570) { const i = D.i[k]; hi = Math.max(hi, B.h[i]); lo = Math.min(lo, B.l[i]); cnt++; }
+      if (!cnt) continue;
+      const mid = (hi + lo) / 2;
+      for (let k = 0; k < D.i.length; k++) {
+        const m = D.m[k]; if (m < 570) continue;
+        const b5 = m - (m % 5); if (b5 + 5 > o.entryCut) break;
+        const lastOfBucket = k + 1 >= D.i.length || D.m[k + 1] >= b5 + 5; if (!lastOfBucket) continue;   // la vela de 5m cierra con su último minuto
+        const c = B.c[D.i[k]], s = c > hi ? 1 : c < lo ? -1 : 0; if (!s) continue;
+        const stop = o.stopB === "mitad" ? mid : s === 1 ? lo : hi;
+        const tr = orbTrade(B, D, k + 1, s, c, stop, o.rrB, o, (b5 + 5), { rangeHi: hi, rangeLo: lo });
+        if (tr) { tr.t = nyToUtc(D.day, b5 + 5); out.push(tr); }
+        break;                                       // solo la primera ruptura del día
+      }
+    }
+    return out;
+  }
+  function orbStats(T) {
+    const n = T.length; let w = 0, sum = 0, sumG = 0, gp = 0, gl = 0, eq = 0, pk = 0, dd = 0, run = 0, maxRun = 0; const curve = [];
+    for (const x of T) { if (x.R > 0) w++; sum += x.R; sumG += x.Rg; if (x.R > 0) gp += x.R; else gl -= x.R; eq += x.R; pk = Math.max(pk, eq); dd = Math.max(dd, pk - eq); run = x.R < 0 ? run + 1 : 0; maxRun = Math.max(maxRun, run); curve.push(eq); }
+    return { n, win: n ? w / n * 100 : null, avg: n ? sum / n : null, total: sum, pf: gl > 0 ? gp / gl : gp > 0 ? Infinity : null, maxDD: dd, maxLoss: maxRun, totalGross: sumG, curve,
+      long: T.filter((x) => x.dir === "LONG").reduce((a, x) => a + x.R, 0), short: T.filter((x) => x.dir === "SHORT").reduce((a, x) => a + x.R, 0),
+      nLong: T.filter((x) => x.dir === "LONG").length, nShort: T.filter((x) => x.dir === "SHORT").length };
+  }
+  const ORB_VARIANTS = [{ key: "A", label: "A · Una vela + FVG + envolvente", run: (B, D, o) => orbA(B, D, o) }]
+    .concat(["opuesto", "mitad"].flatMap((st) => [1, 2, 3].map((rr) => ({ key: `B-${st}-${rr}`, label: `B · 3 velas pre-apertura · stop ${st} · ${rr}R`, run: (B, D, o) => orbB(B, D, Object.assign({}, o, { stopB: st, rrB: rr })) }))));
+
   // ------------------------------------------------------------ biblioteca de indicadores (estilo TradingView)
   /* Fórmulas estándar (las mismas que usa TradingView en sus indicadores integrados):
      RSI  = 100 − 100/(1 + RMA(subidas)/RMA(bajadas))                 (Wilder)
@@ -2666,7 +2800,7 @@ const SSP = (() => {
     DEFAULT_RSI3, RSI3_COND_LABELS, Rsi2Pullback, Rsi2Engine, DEFAULT_SC4, SC4_COND_LABELS, Scalp3m, Scalp3mEngine, DEFAULT_T5P, T5P_LABELS, h1Range, t5pAsof, T5PStrategy, T5PEngine, TF_MS, floorTime, wma, vwma, hma, maOf, MA_OPTS, ANCHOR_OPTS, vwapAnchored, srcOf, rsi, supertrend, psar, CUSTOM_DEFS, customCalc, SRC_OPTS, SESSIONS, sessionWindows, sessionsAt, zonedToUtc, sma, stdev, rma, ema, trueRange, atr, linreg, toFrame, resample, bollinger, squeeze, sessionVwap,
     dmi, zigzagAsof, elliottAsof, elliottHistory, analyzeStructure, obStatusAt, autoFib, fibSetup, FIB_RETR, FIB_EXT, DEFAULT_FIB, MARKET_LABEL, FibRetracement, FibEngine, FIB_COND_LABELS, classifyTrend, volumeProfile, TFAnalysis, DEFAULT_IND, DEFAULT_RISK, DEFAULT_TC,
     costPerUnit, rrNet, planPosition, COND_LABELS, TrendContinuation, SignalEngine, ST, SQZ_LABEL,
-    DEFAULT_DOJI, dojiTf, eiaTimes, nyClock, nyToUtc, SESS, sessionLevels, DEFAULT_LSW, LSW_LABELS, LondonSweep, LondonSweepEngine, GEX_KEYS, gexWindow, levelReactions, DOJI_LABELS, DOJI_KIND_LABEL, dojiShape, dojiZones, dojiEval, dojiHistory, DojiStrategy, DojiEngine,
+    DEFAULT_DOJI, dojiTf, eiaTimes, nyClock, nyToUtc, SESS, sessionLevels, DEFAULT_LSW, LSW_LABELS, LondonSweep, LondonSweepEngine, GEX_KEYS, gexWindow, levelReactions, ORB_DEF, orbDays, orbA, orbB, orbStats, ORB_VARIANTS, DOJI_LABELS, DOJI_KIND_LABEL, dojiShape, dojiZones, dojiEval, dojiHistory, DojiStrategy, DojiEngine,
   };
 })();
 if (typeof module !== "undefined") module.exports = SSP;
@@ -6411,6 +6545,143 @@ window.DOJI_LAB = {"short": "BTC 2023–2026", "generated": "2026-11-17T20:55:18
       }
     }
   });
+})();
+
+/* Backtest ORB NY: estrategias de apertura de Nueva York (A: una vela + FVG + envolvente; B: 3 velas de 5m pre-apertura) con velas de 1m de Bybit.
+   Todo en el navegador: descarga paginada de /v5/market/kline (1000 velas por página, páginas alineadas a 1000 minutos para reutilizarlas),
+   páginas completas guardadas en IndexedDB, motor en SSP.orbA / SSP.orbB (verificado contra el script de José con datos spot de Binance). */
+(() => {
+  "use strict";
+  const X = window.__ssp; if (!X || !SSP.orbA) return;
+  const $ = (id) => document.getElementById(id), view = $("orbView"); if (!view) return;
+  const { esc, toast, CFG } = X, REST = (CFG && CFG.rest) || "https://api.bybit.com", PAGE = 1000 * 60e3, LSK = "ssp:orbOpts";
+  // ---------------- IndexedDB (si no está disponible, se trabaja solo en memoria)
+  let dbP = null;
+  const db = () => dbP || (dbP = new Promise((res) => { try { const r = indexedDB.open("ssp-orb", 1); r.onupgradeneeded = () => r.result.createObjectStore("pages"); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }));
+  const idb = async (mode, fn) => { const d = await db(); if (!d) return null; return new Promise((res) => { try { const tx = d.transaction("pages", mode), st = tx.objectStore("pages"), rq = fn(st); tx.oncomplete = () => res(rq ? rq.result : true); tx.onerror = tx.onabort = () => res(null); } catch (e) { res(null); } }); };
+  const getPage = (k) => idb("readonly", (st) => st.get(k)), putPage = (k, v) => idb("readwrite", (st) => st.put(v, k));
+  const cacheInfo = async () => { const n = await idb("readonly", (st) => st.count()); $("orbCache").textContent = n === null ? "Este navegador no permite guardar velas: se descargan cada vez." : `${n} páginas de 1000 velas guardadas en este navegador.`; };
+  // ---------------- descarga
+  let ctrl = null;
+  async function fetchPage(sym, p, signal) {
+    const start = p * PAGE, end = start + PAGE - 60e3, url = `${REST}/v5/market/kline?category=linear&symbol=${encodeURIComponent(sym)}&interval=1&start=${start}&end=${end}&limit=1000`;
+    for (let at = 0; ; at++) {
+      let j = null, err = "";
+      try { const r = await fetch(url, { signal }); if (r.status === 403) err = "Bybit bloqueó la descarga desde esta red (403)."; else j = await r.json(); }
+      catch (e) { if (signal.aborted) throw e; err = "Sin conexión con Bybit."; }
+      if (j && j.retCode === 0) {
+        const L = (j.result && j.result.list) || [], rows = L.map((x) => [+x[0], +x[1], +x[2], +x[3], +x[4]]).filter((x) => x[0] >= start && x[0] <= end).sort((a, b) => a[0] - b[0]);
+        const v = { t: new Float64Array(rows.length), o: new Float64Array(rows.length), h: new Float64Array(rows.length), l: new Float64Array(rows.length), c: new Float64Array(rows.length) };
+        rows.forEach((x, k) => { v.t[k] = x[0]; v.o[k] = x[1]; v.h[k] = x[2]; v.l[k] = x[3]; v.c[k] = x[4]; });
+        return v;
+      }
+      if (j && j.retCode !== 10006 && j.retCode !== 10016) throw new Error(j.retCode === 10001 ? `Bybit no reconoce el símbolo ${sym} en futuros lineales.` : `Bybit respondió: ${j.retMsg || j.retCode}`);
+      if (at >= 3) throw new Error(err || "Bybit limitó las descargas; intente de nuevo en un minuto.");
+      await new Promise((r) => setTimeout(r, 800 * 2 ** at));
+    }
+  }
+  async function loadBars(sym, from, to, onProg, signal) {
+    const p0 = Math.floor(from / PAGE), p1 = Math.floor((to - 1) / PAGE), pages = [], got = new Map(); for (let p = p0; p <= p1; p++) pages.push(p);
+    let done = 0, net = 0; const now = Date.now();
+    const work = async () => { while (pages.length) { if (signal.aborted) throw new DOMException("Detenido", "AbortError"); const p = pages.shift(), key = `${sym}|${p}`;
+        let v = await getPage(key); if (!v) { v = await fetchPage(sym, p, signal); net++; if ((p + 1) * PAGE <= now - 120e3) await putPage(key, v); }
+        got.set(p, v); done++; onProg(done, p1 - p0 + 1, net); } };
+    await Promise.all([work(), work(), work(), work()]);
+    let n = 0; for (const v of got.values()) n += v.t.length;
+    const B = { t: new Float64Array(n), o: new Float64Array(n), h: new Float64Array(n), l: new Float64Array(n), c: new Float64Array(n), n: 0 }; let last = -1;
+    for (let p = p0; p <= p1; p++) { const v = got.get(p); for (let k = 0; k < v.t.length; k++) { const t = v.t[k]; if (t < from || t >= to || t <= last) continue; const q = B.n++; B.t[q] = t; B.o[q] = v.o[k]; B.h[q] = v.h[k]; B.l[q] = v.l[k]; B.c[q] = v.c[k]; last = t; } }
+    return { B, net };
+  }
+  // ---------------- opciones
+  const opts0 = (() => { try { return JSON.parse(localStorage.getItem(LSK) || "{}"); } catch (e) { return {}; } })();
+  const sel = $("orbVar"); SSP.ORB_VARIANTS.forEach((v) => { const o = document.createElement("option"); o.value = v.key; o.textContent = v.label; sel.appendChild(o); });
+  if (opts0.sym) $("orbSym").value = opts0.sym; if (opts0.days) $("orbDays").value = opts0.days; if (opts0.cost !== undefined) $("orbCost").value = opts0.cost; if (opts0.rrA) $("orbRrA").value = opts0.rrA; if (opts0.v) sel.value = opts0.v; if (opts0.to) $("orbTo").value = opts0.to;
+  function readOpts() {
+    const sym = $("orbSym").value.trim().toUpperCase(), days = Math.round(Number($("orbDays").value)), cost = Number($("orbCost").value), rrA = Number($("orbRrA").value), to = $("orbTo").value;
+    if (!/^[A-Z0-9]{2,25}$/.test(sym)) return { err: "Escriba un símbolo válido, por ejemplo BTCUSDT." };
+    if (!(days >= 5 && days <= 365)) return { err: "El período debe ser de 5 a 365 días." };
+    if (!(cost >= 0 && cost <= 1)) return { err: "La comisión debe estar entre 0 % y 1 %." };
+    if (!(rrA >= 0.5 && rrA <= 10)) return { err: "El objetivo de A debe estar entre 0,5R y 10R." };
+    let end = Math.floor(Date.now() / 60e3) * 60e3; if (to) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(to); if (m) end = Math.min(end, Date.UTC(+m[1], +m[2] - 1, +m[3] + 1)); }
+    const o = { sym, days, cost, rrA, to, v: sel.value }; try { localStorage.setItem(LSK, JSON.stringify(o)); } catch (e) {}
+    return Object.assign(o, { from: end - days * 86400e3, end });
+  }
+  // ---------------- ejecución
+  let DATA = null, RES = new Map(), cur = null, filt = "all";
+  const fmtN = (v, d = 2) => (v === null || v === undefined || !Number.isFinite(v) ? (v === Infinity ? "∞" : "—") : v.toLocaleString("es-CR", { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const fmtP = (v) => fmtN(v, v >= 1000 ? 2 : v >= 10 ? 3 : 5);
+  const msg = (t, cls) => { const m = $("orbMsg"); m.className = "orb-msg " + (cls || ""); m.textContent = t || ""; };
+  const busy = (b) => { $("orbRun").disabled = $("orbAll").disabled = b; $("orbStop").hidden = !b; };
+  async function ensureData(o) {
+    const key = `${o.sym}|${o.from}|${o.end}`; if (DATA && DATA.key === key) return DATA;
+    ctrl = new AbortController(); $("orbProg").hidden = false; $("orbBar").style.width = "0%";
+    const t0 = Date.now();
+    const { B, net } = await loadBars(o.sym, o.from, o.end, (d, n, nt) => { $("orbBar").style.width = (d / n * 100).toFixed(1) + "%"; $("orbProgTxt").textContent = `Velas de 1m: página ${d} de ${n}${nt ? ` · ${nt} descargadas de Bybit` : " · desde este navegador"}`; }, ctrl.signal);
+    if (B.n < 1440) throw new Error(`Bybit devolvió muy pocas velas de ${o.sym} en ese período (${B.n}). ¿Ya se negociaba entonces?`);
+    $("orbProgTxt").textContent = `${B.n.toLocaleString("es-CR")} velas de 1m listas (${net} páginas descargadas, ${((Date.now() - t0) / 1000).toFixed(1)} s). Calculando…`;
+    await new Promise((r) => setTimeout(r, 30));
+    DATA = { key, B, D: SSP.orbDays(B), o }; cacheInfo(); return DATA;
+  }
+  async function run(keys) {
+    const o = readOpts(); if (o.err) return msg(o.err, "sell");
+    busy(true); msg("");
+    try {
+      const d = await ensureData(o); RES = new Map();
+      const eo = { costPct: o.cost, rrA: o.rrA };
+      for (const k of keys) { const v = SSP.ORB_VARIANTS.find((x) => x.key === k); const T = v.run(d.B, d.D, eo); RES.set(k, { label: k === "A" ? `A · Una vela + FVG + envolvente · ${o.rrA}R` : v.label, T, s: SSP.orbStats(T) }); await new Promise((r) => setTimeout(r, 0)); }
+      cur = keys.includes(sel.value) ? sel.value : keys[0];
+      const first = new Date(d.B.t[0]).toISOString().slice(0, 10), last = new Date(d.B.t[d.B.n - 1]).toISOString().slice(0, 10);
+      msg(`${o.sym} · ${first} a ${last} · ${d.D.length} días hábiles · comisión ${fmtN(o.cost)} % ida+vuelta.`);
+      render();
+    } catch (e) { msg(e.name === "AbortError" ? "Descarga detenida. Lo descargado ya quedó guardado." : e.message || String(e), e.name === "AbortError" ? "" : "sell"); }
+    finally { busy(false); $("orbProg").hidden = true; ctrl = null; }
+  }
+  function render() {
+    $("orbRes").hidden = !RES.size; if (!RES.size) return;
+    const cl = (v) => (v > 0 ? "buy" : v < 0 ? "sell" : "");
+    $("orbRows").innerHTML = [...RES.entries()].map(([k, r]) => { const s = r.s;
+      return `<tr data-orbk="${k}" class="${k === cur ? "sel" : ""}" tabindex="0"><td>${esc(r.label)}</td><td>${s.n}</td><td>${s.n ? fmtN(s.win, 1) + " %" : "—"}</td><td class="${cl(s.avg)}">${fmtN(s.avg, 3)}</td><td class="${cl(s.total)}">${fmtN(s.total, 1)}</td><td>${fmtN(s.pf)}</td><td>${fmtN(s.maxDD, 1)}</td><td>${s.maxLoss}</td><td class="${cl(s.totalGross)}">${fmtN(s.totalGross, 1)}</td><td class="${cl(s.long)}">${s.nLong} · ${fmtN(s.long, 1)}</td><td class="${cl(s.short)}">${s.nShort} · ${fmtN(s.short, 1)}</td></tr>`; }).join("");
+    drawCurve(); renderTrades();
+  }
+  function drawCurve() {
+    const r = RES.get(cur), cv = $("orbCurve"); if (!r) return; $("orbCurveT").textContent = `Curva de capital (R acumulado, neto) · ${r.label}`;
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 800, H = 220; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const c = [0, ...r.s.curve], mn = Math.min(0, ...c), mx = Math.max(0, ...c), pad = 26, y = (v) => pad / 2 + (mx - v) / ((mx - mn) || 1) * (H - pad), x = (k) => 44 + k / Math.max(1, c.length - 1) * (W - 56);
+    g.font = '11px "IBM Plex Sans", system-ui, sans-serif'; g.fillStyle = "#6f819b"; g.strokeStyle = "#22314d"; g.lineWidth = 1;
+    for (const v of [mx, 0, mn]) { const yy = Math.round(y(v)) + 0.5; g.beginPath(); g.moveTo(44, yy); g.lineTo(W - 8, yy); g.stroke(); g.fillText((v > 0 ? "+" : "") + fmtN(v, 1) + "R", 2, yy + 4); }
+    g.strokeStyle = c[c.length - 1] >= 0 ? "#2fd3a0" : "#ff6170"; g.lineWidth = 1.8; g.beginPath(); c.forEach((v, k) => (k ? g.lineTo(x(k), y(v)) : g.moveTo(x(k), y(v)))); g.stroke();
+    g.fillStyle = "#6f819b"; g.fillText(`${r.s.n} operaciones`, W - 110, H - 4);
+  }
+  const dayStr = (d) => new Date(d * 86400e3).toISOString().slice(0, 10), hhmm = (t) => { const c = SSP.nyClock(t); return `${String(Math.floor(c.min / 60)).padStart(2, "0")}:${String(c.min % 60).padStart(2, "0")}`; };
+  const WHY = { stop: "Stop", objetivo: "Objetivo", "cierre 16:00": "Cierre 16:00", "sin velas": "Sin velas" };
+  const rowsF = () => { const r = RES.get(cur); return r ? r.T.filter((x) => filt === "all" || x.dir === filt) : []; };
+  function renderTrades() {
+    const T = rowsF();
+    $("orbTrades").innerHTML = T.length ? T.map((x) => `<tr><td>${dayStr(x.day)}</td><td>${hhmm(x.t - 60e3)}</td><td class="${x.dir === "LONG" ? "buy" : "sell"}">${x.dir === "LONG" ? "Largo" : "Corto"}</td><td>${fmtP(x.entry)}</td><td>${fmtP(x.stop)}</td><td>${fmtP(x.tp)}</td><td>${fmtP(x.exit)}</td><td>${WHY[x.why] || x.why}</td><td class="${x.R > 0 ? "buy" : "sell"}">${fmtN(x.R, 2)}</td></tr>`).join("") : '<tr><td colspan="9" class="faint">Sin operaciones.</td></tr>';
+  }
+  function csv() {
+    const r = RES.get(cur); if (!r) return; const T = rowsF();
+    const lines = ["fecha,hora_ny,direccion,entrada,stop,objetivo,salida,motivo,R_neto,R_bruto"].concat(T.map((x) => [dayStr(x.day), hhmm(x.t - 60e3), x.dir === "LONG" ? "largo" : "corto", x.entry, x.stop, x.tp, x.exit, WHY[x.why] || x.why, x.R.toFixed(4), x.Rg.toFixed(4)].join(",")));
+    const b = new Blob([lines.join("\n")], { type: "text/csv" }), u = URL.createObjectURL(b), a = document.createElement("a");
+    a.href = u; a.download = `orb-${DATA ? DATA.o.sym : ""}-${cur}${filt === "all" ? "" : "-" + (filt === "LONG" ? "largos" : "cortos")}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+  }
+  // ---------------- eventos
+  const open = () => { view.hidden = false; document.body.classList.add("orb-open"); cacheInfo(); if (RES.size) drawCurve(); };
+  const close = () => { if (ctrl) ctrl.abort(); view.hidden = true; document.body.classList.remove("orb-open"); };
+  $("orbBtn") && $("orbBtn").addEventListener("click", open);
+  $("orbClose").addEventListener("click", close);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !view.hidden && !document.querySelector("dialog[open]")) close(); });
+  $("orbRun").addEventListener("click", () => run([sel.value]));
+  $("orbAll").addEventListener("click", () => run(SSP.ORB_VARIANTS.map((v) => v.key)));
+  $("orbStop").addEventListener("click", () => ctrl && ctrl.abort());
+  $("orbCsv").addEventListener("click", csv);
+  $("orbRows").addEventListener("click", (e) => { const tr = e.target.closest("[data-orbk]"); if (tr) { cur = tr.dataset.orbk; render(); } });
+  $("orbRows").addEventListener("keydown", (e) => { const tr = e.target.closest("[data-orbk]"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); cur = tr.dataset.orbk; render(); } });
+  view.querySelectorAll("[data-orbf]").forEach((b) => b.addEventListener("click", () => { filt = b.dataset.orbf; view.querySelectorAll("[data-orbf]").forEach((q) => q.classList.toggle("on", q === b)); renderTrades(); }));
+  $("orbClear").addEventListener("click", async () => { await idb("readwrite", (st) => st.clear()); DATA = null; cacheInfo(); toast("Velas guardadas borradas"); });
+  window.addEventListener("resize", () => { if (!view.hidden && RES.size) drawCurve(); });
+  if (/[?&]orb\b/.test(location.search)) open();
+  X.orb = { loadBars, run };
 })();
 </script>
 <script>
