@@ -3628,6 +3628,29 @@ if (typeof module !== "undefined") module.exports = SSP;
         }
         g.restore();
       }
+      // nombre de cada media móvil al final de su línea (como en TradingView): "EMA 8", "EMA 21"…
+      {
+        const labs = [], MAT = { sma: "SMA", ema: "EMA", wma: "WMA" };
+        for (const grp of cSeries) {
+          const x = CUST.find((y) => y.id === grp.id); if (!x || CDEF[x.type].pane !== "price") continue;
+          const p = cParams(x), typ = MAT[x.type] || (SSP.MA_OPTS ? ((SSP.MA_OPTS.find((m) => m[0] === p.type) || ["", "MA"])[1].split(" ")[0]) : "MA");
+          const lenOf = x.type === "ma4" ? { m1: p.len1, m2: p.len2, m3: p.len3, m4: p.len4 } : ["sma", "ema", "wma", "ma"].includes(x.type) ? { ma: p.length } : null;
+          if (!lenOf) continue;
+          for (const sr of grp.series) {
+            if (sr.kind !== "line" || !(sr.key in lenOf) || !cVis(x, sr.key)) continue;
+            const arr = sr.api.data(); let k = arr.length - 1; while (k >= 0 && arr[k].value === undefined) k--; if (k < 0) continue;
+            const y = Y(arr[k].value), xx = ts.timeToCoordinate(arr[k].time); if (y === null || xx === null || y < 0 || y > H) continue;
+            labs.push({ y, x: xx, t: `${typ} ${lenOf[sr.key]}`, c: cSt(x, sr.key).c });
+          }
+        }
+        if (labs.length) {
+          g.save(); g.font = ms ? FONTB.replace(/\d+px/, "10px") : FONTB.replace(/\d+px/, "11px"); g.textBaseline = "middle";
+          labs.sort((p1, p2) => p1.y - p2.y); const gap = ms ? 11 : 12; for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < gap) labs[i].y = labs[i - 1].y + gap;   // sin encimarse
+          for (const L of labs) { const tw = g.measureText(L.t).width, lx = Math.min(W - tw - 4, L.x + (ms ? 10 : 14));
+            g.fillStyle = "rgba(11,18,32,.72)"; g.fillRect(lx - 2, L.y - 7, tw + 4, 14); g.fillStyle = L.c; g.fillText(L.t, lx, L.y); }
+          g.restore();
+        }
+      }
       // capas del analizador BTC (estructura SMC, liquidez, FVG, zona de entrada) — las dibuja intel-ui
       for (const hk of window.__drawHooks || []) { try { g.save(); hk(g, { X, Y, ts, W, H, ms, FONT, FONTB, data, sym: S.sel, tf: S.tf, shw, vis, st, hexA }); g.restore(); } catch (e) { console.error(e); } }
       if (window.__drawHook) { try { g.save(); window.__drawHook(g, { X, Y, ts, W, H, ms, FONT, FONTB, data, sym: S.sel, tf: S.tf, shw, vis, st, hexA }); g.restore(); } catch (e) { console.error(e); } }
