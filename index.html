@@ -2672,6 +2672,11 @@ const SSP = (() => {
     ma: { name: "Media móvil (tipo a elegir)", pane: "price", short: (p) => `${(MA_OPTS.find((m) => m[0] === p.type) || ["", "MA"])[1].split(" ")[0]} ${p.length}`, desc: "SMA, EMA, WMA, RMA, VWMA o Hull, con la fuente que elijas.",
       params: [["length", "Longitud", "int", 9], ["source", "Fuente", "src", "close"], ["type", "Tipo de media", "ma", "ema"]], lines: [["ma", "Media", "line", { c: "#fbbf24", w: 2, v: true, s: 0 }]],
       calc: (d, p) => ({ ma: maOf(p.type, srcOf(d, p.source), p.length, d.volume) }) },
+    ma4: { name: "Medias móviles 8 · 21 · 50 · 200", pane: "price", short: (p) => `${(MA_OPTS.find((m) => m[0] === p.type) || ["", "MA"])[1].split(" ")[0]} ${p.len1}/${p.len2}/${p.len3}/${p.len4}`,
+      desc: "Cuatro medias en el gráfico de precio: 8 y 21 (corto plazo), 50 (tendencia media) y 200 (tendencia de fondo). Tipo y longitudes configurables.",
+      params: [["len1", "Media rápida", "int", 8], ["len2", "Media corta", "int", 21], ["len3", "Media intermedia", "int", 50], ["len4", "Media lenta", "int", 200], ["type", "Tipo de media", "ma", "ema"], ["source", "Fuente", "src", "close"]],
+      lines: [["m1", "Media 8", "line", { c: "#facc15", w: 1, v: true }], ["m2", "Media 21", "line", { c: "#22d3ee", w: 1, v: true }], ["m3", "Media 50", "line", { c: "#f97316", w: 2, v: true }], ["m4", "Media 200", "line", { c: "#e879f9", w: 2, v: true }]],
+      calc: (d, p) => { const a = srcOf(d, p.source); return { m1: maOf(p.type, a, p.len1, d.volume), m2: maOf(p.type, a, p.len2, d.volume), m3: maOf(p.type, a, p.len3, d.volume), m4: maOf(p.type, a, p.len4, d.volume) }; } },
     bb: { name: "Bandas de Bollinger (otra)", pane: "price", short: (p) => `BB ${p.length} ${p.mult}`, desc: "Bollinger adicional con tipo de media y fuente configurables (no afecta a las estrategias).",
       params: [["length", "Longitud", "int", 20], ["mult", "Desviaciones", "dec", 2], ["source", "Fuente", "src", "close"], ["type", "Tipo de media de la base", "ma", "sma"]],
       lines: [["upper", "Banda superior", "line", { c: "#2962ff", w: 1, v: true, s: 0 }], ["basis", "Base", "line", { c: "#ff6d00", w: 1, v: true, s: 0 }], ["lower", "Banda inferior", "line", { c: "#2962ff", w: 1, v: true, s: 0 }]],
@@ -3261,6 +3266,10 @@ if (typeof module !== "undefined") module.exports = SSP;
   const CDEF = SSP.CUSTOM_DEFS;
   const CUST = (LS.get("custom", DM ? [{ id: "djvol", type: "volume", params: {}, style: {}, v: true }, { id: "djrsi", type: "rsi", params: {}, style: {}, v: true }] : []) || []).filter((x) => x && CDEF[x.type]);
   const saveCust = () => LS.set("custom", CUST);
+  if (!LS.get("ma4Added", false)) {   // medias 8/21/50/200: se agregan una sola vez a cada pantalla; luego el usuario puede ocultarlas o quitarlas
+    if (!CUST.some((x) => x.type === "ma4")) { CUST.push({ id: "ma4", type: "ma4", params: {}, style: {}, v: true }); LS.set("custom", CUST); }
+    LS.set("ma4Added", true);
+  }
   const cParams = (x) => Object.fromEntries(CDEF[x.type].params.map(([k, , , dv]) => [k, x.params && x.params[k] !== undefined ? x.params[k] : dv]));
   const cSt = (x, k) => { const L = CDEF[x.type].lines.find((l) => l[0] === k); return Object.assign({}, L ? L[3] : {}, (x.style || {})[k] || {}); };
   const cVis = (x, k) => cSt(x, k).v !== false;
