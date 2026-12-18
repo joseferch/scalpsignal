@@ -366,6 +366,7 @@ dialog h4{margin:16px 0 8px;font-size:13.5px;color:var(--ink)}
 .mode-t5p #djOpen,.mode-wh #djOpen{display:none!important}
 #djBtn.on{color:#0b1220;background:var(--gold)}
 #sesBtn.on{color:#0b1220;background:#9db8ff}
+#btBtn{white-space:nowrap}#btBtn.on{color:#0b1220;background:#7ee0b5}.bt-seg select{background:var(--deck);color:var(--ink2);border:0;border-left:1px solid var(--rule2);font:inherit;font-size:12px;padding:0 4px;max-width:92px}.bt-seg select:disabled{opacity:.45}.mode-wh .bt-seg{display:none!important}
 .orb-view{position:fixed;inset:0;z-index:60;background:var(--night);overflow:auto;-webkit-overflow-scrolling:touch}
 .orb-in{max-width:1200px;margin:0 auto;padding:14px 16px 40px}
 .orb-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}.orb-hd h2{margin:0;font-size:20px}
@@ -496,6 +497,7 @@ body.orb-open{overflow:hidden}.mode-wh .ses-seg{display:none!important}
   <nav class="tfbar">
     <span class="seg" id="tfs" role="group" aria-label="Temporalidad"></span>
     <span class="seg dj-seg"><button id="djBtn" aria-pressed="true" title="Muestra u oculta los círculos de los dojis y el panel de pasos">Doji</button></span>
+    <span class="seg bt-seg"><button id="btBtn" aria-pressed="false" title="Big Trades: operaciones individuales grandes ejecutadas en Bybit, dibujadas en el precio y la hora en que ocurrieron (verde = compra a mercado, rojo = venta a mercado; el tamaño del círculo es el monto)">Big Trades</button><select id="btThr" aria-label="Monto mínimo de los Big Trades"><option value="auto">Auto</option><option value="10000">≥ $10 mil</option><option value="25000">≥ $25 mil</option><option value="50000">≥ $50 mil</option><option value="100000">≥ $100 mil</option><option value="250000">≥ $250 mil</option><option value="500000">≥ $500 mil</option><option value="1000000">≥ $1 M</option></select></span>
     <span class="seg ses-seg"><button id="sesBtn" aria-pressed="true" title="Niveles de sesión: máximo y mínimo de Asia (AH/AL, 19:00–03:00 Nueva York) y de Londres (LH/LL, 03:00–08:00), vigentes hasta el cierre de Nueva York. Se ven en 1m a 1h.">Sesiones</button></span>
     <span class="seg gex-seg"><button id="gexBtn" title="Niveles de opciones (Put Wall, Call Wall, Gamma Flip): anótelos cada día, se dibujan en el gráfico y la app mide cómo reacciona el precio">Opciones</button></span>
     <span class="seg wh-seg"><button id="whBtn" aria-pressed="false" title="Ballenas: marca en el gráfico las órdenes grandes (compra abajo en verde, venta arriba en rojo) y la prima de Coinbase en la franja inferior">Ballenas</button></span>
@@ -6714,6 +6716,110 @@ window.DOJI_LAB = {"short": "BTC 2023–2026", "generated": "2026-11-17T20:55:18
   window.addEventListener("resize", () => { if (!view.hidden && RES.size) drawCurve(); });
   if (/[?&]orb\b/.test(location.search)) open();
   X.orb = { loadBars, run };
+})();
+
+/* Big Trades: operaciones individuales grandes de Bybit (canal publicTrade), dibujadas como burbujas en el precio y el minuto en que se ejecutaron.
+   Los fills de una misma orden agresora (mismo instante, lado y secuencia) se suman en una sola operación. Verde = compra a mercado; rojo = venta a mercado.
+   Al activarlo se cargan las últimas 1000 operaciones (REST) y desde ahí se registra en vivo; se guarda una semana en este navegador. No identifica a nadie. */
+(() => {
+  "use strict";
+  const X = window.__ssp; if (!X || !window.WHALE || X.WM) return;
+  const WH = window.WHALE, { S, LS, k2, toast } = X, $ = (id) => document.getElementById(id), REST = (X.CFG && X.CFG.rest) || "https://api.bybit.com";
+  const btn = $("btBtn"), sel = $("btThr"); if (!btn) return;
+  const KEEP = 7 * 86400e3, MAXN = 5000, key = (sym) => "ssp:btOrd:" + sym;
+  const B = { on: !!LS.get("btOn", false), thrSel: LS.get("btThr", "auto"), sym: null, orders: [], sizes: [], status: "—", at: 0 };
+  window.__bigTrades = B;
+  const money = (v) => (v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + " M" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : Math.round(v) + "");
+  const crT = (t) => new Intl.DateTimeFormat("es-CR", { timeZone: "America/Costa_Rica", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date(t));
+  // umbral: "Auto" = el 0,5 % de operaciones más grandes que se han visto (mínimo 10 mil USD); se guarda desde un piso más bajo para poder bajar el filtro
+  const floor = () => { const q = S.quotes[B.sym] || {}; return Math.max(5000, WH.autoThreshold(q.turnover24h) / 5); };
+  const autoThr = () => { if (B.sizes.length < 300) return Math.max(10000, WH.autoThreshold((S.quotes[B.sym] || {}).turnover24h)); const a = B.sizes.slice().sort((x, y) => x - y); return Math.max(10000, a[Math.floor(a.length * 0.995)]); };
+  const thr = () => (B.thrSel === "auto" ? autoThr() : +B.thrSel);
+  const pack = (o) => [o.time, o.side === "buy" ? 1 : -1, Math.round(o.usd), +o.qty.toPrecision(6), o.block ? 1 : 0, o.id];
+  const unpack = (a) => ({ time: a[0], side: a[1] > 0 ? "buy" : "sell", usd: a[2], qty: a[3], price: a[2] / a[3], block: !!a[4], id: a[5] });
+  const load = (sym) => { try { return (JSON.parse(localStorage.getItem(key(sym))) || []).map(unpack); } catch { return []; } };
+  let dirty = false;
+  function save() {
+    if (!dirty || !B.sym) return; dirty = false;
+    const now = Date.now(), m = new Map(); for (const o of load(B.sym).concat(B.orders)) if (now - o.time < KEEP) m.set(o.id, o);
+    B.orders = [...m.values()].sort((a, b) => a.time - b.time).slice(-MAXN);
+    try { localStorage.setItem(key(B.sym), JSON.stringify(B.orders.map(pack))); } catch { /* lleno: se queda en memoria */ }
+  }
+  setInterval(save, 15000); addEventListener("pagehide", save);
+  const seen = new Set();
+  function add(list, live) {
+    const f = floor(); let n = 0;
+    for (const o of list) {
+      B.sizes.push(o.usd); if (B.sizes.length > 6000) B.sizes.splice(0, 1000);
+      if (o.usd < f || seen.has(o.id)) continue; seen.add(o.id); B.orders.push(o); n++; dirty = true;
+      if (live && o.usd >= thr() * 5) toast(`${B.sym.replace(/USDT$/, "")} · Big Trade de ${o.side === "buy" ? "COMPRA" : "VENTA"}: $${money(o.usd)} a ${X.fp(o.price)}`, "info");
+    }
+    if (B.orders.length > MAXN * 1.2) B.orders.splice(0, B.orders.length - MAXN);
+    if (n) X.chart.draw();
+  }
+  async function backfill(sym) {
+    try {
+      const j = await fetch(`${REST}/v5/market/recent-trade?category=linear&symbol=${sym}&limit=1000`).then((r) => r.json());
+      if (j.retCode !== 0 || sym !== B.sym) return;
+      const fills = (j.result.list || []).map((x) => ({ T: +x.time, S: x.side, v: x.size, p: x.price, i: x.execId, BT: x.isBlockTrade, seq: x.seq }));
+      add(WH.aggBybit(fills).map((o) => Object.assign(o, { id: "bt:" + o.time + ":" + o.side + ":" + Math.round(o.usd) })), false);
+    } catch (e) { B.status = "Datos no disponibles: " + e.message; }
+  }
+  const prev = window.__wsHook;
+  window.__wsHook = (topic, msg) => {
+    if (prev) { try { prev(topic, msg); } catch (e) { console.error(e); } }
+    if (!B.on || topic !== "publicTrade." + B.sym) return;
+    B.at = Date.now(); B.status = "en vivo";
+    add(WH.aggBybit(msg.data).map((o) => Object.assign(o, { id: "bt:" + o.time + ":" + o.side + ":" + Math.round(o.usd) })), true);
+  };
+  function setSym(sym) {
+    save(); if (B.sym && B.sym !== sym) X.wsSub("publicTrade." + B.sym, false);
+    B.sym = sym; B.orders = load(sym); B.sizes = []; seen.clear(); for (const o of B.orders) seen.add(o.id); B.status = "conectando";
+    X.wsSub("publicTrade." + sym, true); backfill(sym);
+  }
+  setInterval(() => {
+    if (!B.on) { if (B.sym) { save(); X.wsSub("publicTrade." + B.sym, false); B.sym = null; } return; }
+    if (S.sel !== B.sym) setSym(S.sel); else X.wsSub("publicTrade." + B.sym, true);   // otra capa pudo cancelar la suscripción
+  }, 2000);
+  const paint = () => { btn.classList.toggle("on", B.on); btn.setAttribute("aria-pressed", String(B.on)); if (sel) { sel.value = String(B.thrSel); sel.disabled = !B.on; } btn.title = B.on ? `Big Trades activos · mínimo $${money(thr())} · clic para ocultar` : "Big Trades: operaciones individuales grandes de Bybit en el precio y minuto en que ocurrieron (verde = compra a mercado, rojo = venta). Clic para mostrar."; };
+  btn.addEventListener("click", () => { B.on = !B.on; LS.set("btOn", B.on); paint(); if (B.on) { setSym(S.sel); toast("Big Trades: se cargan las últimas operaciones de Bybit y desde ahora se registran en vivo", "info"); } X.chart.draw(); });
+  if (sel) sel.addEventListener("change", () => { B.thrSel = sel.value === "auto" ? "auto" : +sel.value; LS.set("btThr", B.thrSel); paint(); X.chart.draw(); });
+  setInterval(paint, 5000); paint();
+  // ---------------- dibujo
+  let hits = [];
+  const GREEN = "#2fd3a0", RED = "#ff6170";
+  (window.__drawHooks = window.__drawHooks || []).push((g, o) => {
+    hits = [];
+    if (!B.on || o.sym !== B.sym || !B.orders.length) return;
+    const tfMs = SSP.TF_MS[o.tf], cd = o.data && o.data.candles; if (!tfMs || !cd || !cd.length) return;
+    const { Y, ts, W, H, ms } = o, vr = ts.getVisibleRange && ts.getVisibleRange(); if (!vr) return;
+    const t0 = vr.from * 1000, lv = S.live[k2(o.sym, o.tf)], lastT = Math.max(cd[cd.length - 1].time * 1000, lv && lv.openTime ? lv.openTime : 0), t1 = lastT + tfMs;
+    const bs = (ts.options && ts.options().barSpacing) || 6, T = thr(), MAXR = ms ? 16 : 24;
+    const list = B.orders.filter((x) => x.usd >= T && x.time >= t0 && x.time < t1).sort((a, b) => b.usd - a.usd).slice(0, 400).reverse();   // las grandes se dibujan encima
+    g.font = ms ? '600 9px "IBM Plex Sans", system-ui, sans-serif' : '600 10px "IBM Plex Sans", system-ui, sans-serif';
+    for (const x of list) {
+      const ot = Math.floor(x.time / tfMs) * tfMs, cx = ts.timeToCoordinate(Math.min(ot, lastT) / 1000); if (cx === null) continue;
+      const px = cx + ((x.time - ot) / tfMs - 0.5) * bs * 0.8, py = Y(x.price); if (py === null || py < -30 || py > H + 30) continue;   // dentro de la vela, según el segundo en que ocurrió
+      const r = Math.max(ms ? 3 : 4, Math.min(MAXR, (ms ? 3 : 4) * Math.sqrt(x.usd / T))), col = x.side === "buy" ? GREEN : RED;
+      g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fillStyle = col + "55"; g.fill(); g.lineWidth = 1.2; g.strokeStyle = col; g.stroke();
+      if (x.usd >= T * 4 && r >= 9) { const t = "$" + money(x.usd), w = g.measureText(t).width; g.fillStyle = "#e6edf7"; g.fillText(t, px - w / 2, py + 3.5); }
+      hits.push({ x: px, y: py, r, o: x });
+    }
+    // leyenda breve
+    g.fillStyle = "rgba(199,210,227,.8)"; const lt = `Big Trades ≥ $${money(T)}${B.thrSel === "auto" ? " (auto)" : ""} · ${list.length} en pantalla`; g.fillText(lt, W - g.measureText(lt).width - 8, H - 6);
+  });
+  // detalle al pasar el mouse o tocar
+  const wrap = document.querySelector(".chartwrap"), tip = document.createElement("div"); tip.className = "wh-tip"; tip.hidden = true; if (wrap) wrap.appendChild(tip);
+  function tipAt(cx, cy) {
+    const cv = $("overlay"); if (!cv || !B.on) return;
+    const rc = cv.getBoundingClientRect(), x = cx - rc.left, y = cy - rc.top, h = hits.slice().reverse().find((c) => (c.x - x) ** 2 + (c.y - y) ** 2 <= (c.r + 3) ** 2);
+    if (!h) { tip.hidden = true; return; }
+    const q = h.o, wr = wrap.getBoundingClientRect();
+    tip.textContent = `Big Trade · ${q.side === "buy" ? "COMPRA a mercado" : "VENTA a mercado"} de $${money(q.usd)} (${q.qty.toLocaleString("es-CR", { maximumFractionDigits: 3 })} ${B.sym.replace(/USDT$/, "")}) a ${X.fp(q.price)} · ${crT(q.time)} (Costa Rica)${q.block ? " · operación en bloque" : ""}`;
+    tip.hidden = false; tip.style.left = Math.min(wr.width - tip.offsetWidth - 6, Math.max(6, cx - wr.left + 12)) + "px"; tip.style.top = Math.max(6, cy - wr.top - tip.offsetHeight - 10) + "px";
+  }
+  if (wrap) { wrap.addEventListener("mousemove", (e) => tipAt(e.clientX, e.clientY)); wrap.addEventListener("click", (e) => tipAt(e.clientX, e.clientY)); wrap.addEventListener("mouseleave", () => { tip.hidden = true; }); }
+  if (B.on) setSym(S.sel);
 })();
 </script>
 <script>
